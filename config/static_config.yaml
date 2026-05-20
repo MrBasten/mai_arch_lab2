@@ -1,0 +1,74 @@
+components_manager:
+  task_processors:
+    main-task-processor:
+      worker_threads: 4
+    fs-task-processor:
+      worker_threads: 1
+  default_task_processor: main-task-processor
+
+  components:
+    server:
+      listener:
+        port: 8080
+        task_processor: main-task-processor
+
+    logging:
+      loggers:
+        default:
+          file_path: '@stderr'
+          level: info
+          overflow_behavior: discard
+
+    booking-storage: {}
+
+    handler-register:
+      path: /api/v1/auth/register
+      method: POST
+      task_processor: main-task-processor
+
+    handler-login:
+      path: /api/v1/auth/login
+      method: POST
+      task_processor: main-task-processor
+
+    handler-users:
+      path: /api/v1/users
+      method: GET
+      task_processor: main-task-processor
+
+    handler-hotels-list:
+      path: /api/v1/hotels
+      method: GET
+      task_processor: main-task-processor
+
+    handler-hotels-create:
+      path: /api/v1/hotels
+      method: POST
+      task_processor: main-task-processor
+      auth:
+        types:
+          - bearer
+
+    handler-bookings:
+      path: /api/v1/bookings
+      method: POST
+      task_processor: main-task-processor
+      auth:
+        types:
+          - bearer
+
+    handler-user-bookings:
+      path: /api/v1/users/{user_id}/bookings
+      method: GET
+      task_processor: main-task-processor
+      auth:
+        types:
+          - bearer
+
+    handler-booking-cancel:
+      path: /api/v1/bookings/{booking_id}
+      method: DELETE
+      task_processor: main-task-processor
+      auth:
+        types:
+          - bearer

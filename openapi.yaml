@@ -1,0 +1,343 @@
+openapi: 3.0.3
+info:
+  title: Hotel Booking API
+  version: 1.0.0
+  description: REST API для учебной системы бронирования отелей.
+
+servers:
+  - url: http://localhost:8080
+
+tags:
+  - name: auth
+  - name: users
+  - name: hotels
+  - name: bookings
+
+paths:
+  /api/v1/auth/register:
+    post:
+      tags: [auth]
+      summary: Создание нового пользователя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              login: ivan
+              password: pass
+              first_name: Ivan
+              last_name: Petrov
+      responses:
+        '201':
+          description: Пользователь создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '409':
+          description: Логин уже занят или запрос некорректен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/auth/login:
+    post:
+      tags: [auth]
+      summary: Получение bearer token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              login: ivan
+              password: pass
+      responses:
+        '200':
+          description: Токен выдан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Неверный логин или пароль
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/users:
+    get:
+      tags: [users]
+      summary: Поиск пользователей
+      parameters:
+        - name: login
+          in: query
+          required: false
+          schema:
+            type: string
+          example: ivan
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: string
+          example: petrov
+      responses:
+        '200':
+          description: Список пользователей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+
+  /api/v1/hotels:
+    get:
+      tags: [hotels]
+      summary: Получение списка отелей или поиск по городу
+      parameters:
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
+          example: Saint Petersburg
+      responses:
+        '200':
+          description: Список отелей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Hotel'
+    post:
+      tags: [hotels]
+      summary: Создание отеля
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateHotelRequest'
+            example:
+              title: Nevsky Hotel
+              city: Saint Petersburg
+              address: Nevsky 10
+              rooms: 12
+      responses:
+        '201':
+          description: Отель создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Hotel'
+        '400':
+          description: Некорректный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Токен не передан или неверный
+
+  /api/v1/bookings:
+    post:
+      tags: [bookings]
+      summary: Создание бронирования
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookingRequest'
+            example:
+              user_id: 1
+              hotel_id: 1
+              date_from: '2026-06-01'
+              date_to: '2026-06-05'
+      responses:
+        '201':
+          description: Бронирование создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          description: Пользователь или отель не найдены, либо запрос некорректен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Токен не передан или неверный
+
+  /api/v1/users/{user_id}/bookings:
+    get:
+      tags: [bookings]
+      summary: Получение бронирований пользователя
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 1
+      responses:
+        '200':
+          description: Список бронирований пользователя
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Booking'
+        '400':
+          description: Некорректный user_id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Токен не передан или неверный
+
+  /api/v1/bookings/{booking_id}:
+    delete:
+      tags: [bookings]
+      summary: Отмена бронирования
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: booking_id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 1
+      responses:
+        '200':
+          description: Бронирование отменено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '404':
+          description: Бронирование не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Токен не передан или неверный
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [login, password]
+      properties:
+        login:
+          type: string
+        password:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+
+    LoginRequest:
+      type: object
+      required: [login, password]
+      properties:
+        login:
+          type: string
+        password:
+          type: string
+
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        login:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+
+    CreateHotelRequest:
+      type: object
+      required: [title, city, rooms]
+      properties:
+        title:
+          type: string
+        city:
+          type: string
+        address:
+          type: string
+        rooms:
+          type: integer
+
+    Hotel:
+      allOf:
+        - $ref: '#/components/schemas/CreateHotelRequest'
+        - type: object
+          properties:
+            id:
+              type: integer
+
+    CreateBookingRequest:
+      type: object
+      required: [user_id, hotel_id, date_from, date_to]
+      properties:
+        user_id:
+          type: integer
+        hotel_id:
+          type: integer
+        date_from:
+          type: string
+          format: date
+        date_to:
+          type: string
+          format: date
+
+    Booking:
+      allOf:
+        - $ref: '#/components/schemas/CreateBookingRequest'
+        - type: object
+          properties:
+            id:
+              type: integer
+            status:
+              type: string
+              enum: [active, cancelled]
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
